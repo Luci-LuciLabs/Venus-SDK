@@ -21,15 +21,10 @@ usage(){
   echo "    --no-system-deps :: Disables installation/updating of necessary system dependencies."
   echo "    --cmake :: Build-system generator."
   echo "    --ninja :: Build-system backend."
-  echo "    --llvm :: Entirety of --clang, --clangd, --lldb, and --clang-tools."
-  echo "    --clang :: Clang/Clang++ compilers."
-  echo "    --clangd :: Clangd static analyzer."
-  echo "    --clang-tools :: Clang-Format and Clang-Tidy."
-  echo "    --lldb :: LLVM debugger."
-  echo "    --gcc :: GCC/G++ compilers."
-  echo "    --gdb :: GNU debugger."
+  echo "    --clang :: Clang, Clangd, Clang-Tidy, Clang-Format, Clang-Scan-Deps, LLDB, LLD."
   echo "    --valgrind :: Valgrind memory debugger."
-  echo "    --python :: Python language support."
+  echo "    --volk :: Volk meta-loader for Vulkan."
+  echo "    --slang :: Slang (Shader-lang)"
 }
 
 clone_repo(){
@@ -85,51 +80,34 @@ install_ninja(){
 }
 
 install_llvm(){
-  echo "### Installing LLVM ###"
+  echo "### Installing LLVM Suite ###"
   if [[ ! -d "${LLVM_DIR}" ]]; then
     clone_repo "${LLVM_DIR}" "https://github.com/llvm/llvm-project.git" "llvmorg-22.1.8"
   fi
   cd "${LLVM_DIR}"
   mkdir -p build
-  cd build
   
   if [[ "${SYS_ARCH}" == "x86_64" ]]; then
     local TARGET_ARCH="X86"
   fi
 
-  if [[ "${INSTALL_CLANG}" -eq 1 ]]; then
-    echo "### Installing Clang ###"
-    cmake --DLVM_ENABLE_PROJECTS=clang -DCMAKE_BUILD_TYPE=Release    
-    cmake -DLLVM_ENABLE_PROJECTS=clang -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="${ARCH_DIR}" -G "Ninja" -S ../llvm -B .
-    cmake --build .
-  fi
-  
-  if [[ "${INSTALL_CLANGD}" -eq 1 ]]; then
-    echo "### Installing Clangd ###"
-  fi
-  
-  if [[ "${INSTALL_CLANG_TIDY}" -eq 1 ]]; then
-    echo "### Installing Clang-Tidy ###"
-  fi
-  
-  if [[ "${INSTALL_CLANG_FORMAT}" -eq 1 ]]; then
-    echo "### Installing Clang-Format ###"
-  fi
-  
-  if [[ "${INSTALL_LLDB}" -eq 1 ]]; then
-    echo "### Installing LLVM-Debugger ###"
-  fi
-}
+  cmake -S llvm -B build -G Ninja \
+  -DLLVM_PARALLEL_COMPILE_JOBS="${JOBS_ALLOCD}" \
+  -DLLVM_PARALLEL_LINK_JOBS="${JOBS_ALLOCD}" \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DLLVM_TARGETS_TO_BUILD="${TARGET_ARCH}" \
+  -DCMAKE_INSTALL_PREFIX="${ARCH_DIR}" \
+  -DCMAKE_INSTALL_BINDIR="bin" \
+  -DCMAKE_INSTALL_INCLUDEDIR="include"\
+  -DCMAKE_INSTALL_DOCDIR="doc" \
+  -DCMAKE_INSTALL_MANDIR="man" \
+  -DCMAKE_INSTALL_RPATH="${ARCH_DIR}/lib" \
+  -DLLVM_ENABLE_PROJECTS="clang;lld;lldb;clang-tools-extra" \
+  -DLLVM_LINK_LLVM_DYLIB=ON \
+  -DLLVM_DISTRIBUTION_COMPONENTS="clang;clangd;lld;lldb;LLVM;clang-resource-headers;clang-cpp;clang-scan-deps;clang-format;clang-tidy"
+  cmake --build build --target distribution
+  cmake --build build --target install-distribution
 
-install_gcc(){
-  echo "### Installing GNU-Compiler-Collection ###"
-  #if [[ ! -d "${GCC_DIR}" ]]; then
-    #
-  #fi
-}
-
-install_gdb(){
-  echo "### Installing GNU-Debugger ###" 
 }
 
 install_valgrind(){
@@ -145,13 +123,22 @@ install_valgrind(){
   cd "${SDK_ROOT}"
 }
 
+install_volk(){
+  echo "### Installing Volk ###"
+  if [[ ! -d "${VOLK_DIR}" ]]; then
+
+  fi
+  cd "${VOLK_DIR}"
+
+}
+
 install_system_dependencies(){
   echo "### Installing System Dependencies ###"
   local SYS_ID="$(grep -w "ID" /etc/os-release | cut -d "=" -f2)"
   if [[ "${SYS_ID}" == "arch" ]]; then
     echo "### Installing Arch Dependencies ###"
     pacman -Syu
-    pacman -S base-devel 
+    pacman -S base-devel re2c 
   elif [[ "${SYS_ID}" == "fedora" ]]; then
     echo "### Installing Fedora Dependencies ###"
     dnf update
@@ -212,27 +199,43 @@ INSTALL_DEPS=1
 INSTALL_CMAKE=0
 INSTALL_NINJA=0
 
+INSTALL_CLANG=0
+
 INSTALL_GCC=0
 INSTALL_GDB=0
 
 INSTALL_VALGRIND=0
 
-INSTALL_LLVM=0
-INSTALL_LLDB=0
-INSTALL_CLANG=0
-INSTALL_CLANGD=0
-INSTALL_CLANG_TIDY=0
-INSTALL_CLANG_FORMAT=0
-
 INSTALL_PYTHON=0
 
+INSTALL_VULKAN=1
 INSTALL_VOLK=0
 INSTALL_VMA=0
 INSTALL_SLANG=0
 
-install_all(){
+install_core(){
   INSTALL_CMAKE=1
   INSTALL_NINJA=1
+  INSTALL_CLANG=1
+#  INSTALL_PYTHON=1
+}
+
+install_general(){
+  INSTALL_VALGRIND=1
+  INSTALL_GCC=1
+  INSTALL_GDB=1
+}
+
+install_vulkan(){
+  INSTALL_VULKAN=1
+  INSTALL_VOLK=1
+  INSTALL_VMA=1
+  INSTALL_SLANG=1
+}
+
+install_all(){
+  install_core
+  install_vulkan
 }
 
 while test $# -gt 0; do
