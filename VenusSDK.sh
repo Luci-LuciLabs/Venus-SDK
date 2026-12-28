@@ -774,8 +774,8 @@ install_system_dependencies(){
   
   elif [[ "${SYS_ID}" == "ubuntu" ]]; then
     echo "### Installing Ubuntu Dependencies ###"
-    apt-get update && apt-get upgrade -y
-    apt-get install -y build-essential git re2c pkg-config libpciaccess-dev libxinerama-dev\
+    sudo apt-get update && apt-get upgrade -y
+    sudo apt-get install -y build-essential git re2c pkg-config libpciaccess-dev libxinerama-dev\
     libx11-dev libx11-xcb-dev libxcb-present-dev libxcb-dri3-dev libxkbcommon-dev \
     libxrandr-dev libxcb-randr0-dev libxcb-keysyms1-dev libxcb-ewmh-dev libxml2-dev \
     libxcursor-dev \
@@ -822,7 +822,7 @@ SOURCE_DIR="${SDK_ROOT}/source"
 BUILD_DIR="build"
 DEB="Debug"
 REL="Release"
-DEB_REL="RelWithDebugInfo"
+DEB_REL="RelWithDebInfo"
 NIN="Ninja"
 
 #####################################################################################################
