@@ -1,5 +1,33 @@
 # Venus SDK
 
+## Motivation
+
+This project began as a solution to dependency drift across the systems I use for development.
+Originally, I intended to only handle things like CMake and Clang; however, as I continued to think
+about it, I realized that it would be better to also directly manage other dependencies of my projects.
+Overall, the intention was to gain more control and understanding over my work and systems. I have learned 
+a lot during my work on this SDK project and it has helped me better understand how I will approach my 
+future projects, and projects I am returning to. 
+
+## Design Choices & Inspiration
+
+The first design choice was to build and install CMake, Ninja, and my preferred LLVM-suite tools.
+These initial packages are then sourced back into the installation script to be used in the building
+of subsequent packages.
+
+Generally, I drew a lot of inspiration from the way the Vulkan SDK handles its installation process.
+That being said, there are notable differences in how we both handle shared packages, such as Slang.
+Many of the packages which were referenced from the Vulkan SDK have customized build instructions to
+better suit the needs of my projects.
+
+## Versioning
+
+Development suite packages are manually pinned to the target version and seldom updated.
+
+Graphics suite packages are primarily versioned against the Lunarg Vulkan SDK, however, there are some
+notable exceptions: GLFW, Graphics suite dependencies (e.g ValiJSON, etc.), GLM, and VMA.
+These excepted packages are manually updated for compatibility with the targeted Vulkan SDK version.
+
 ## Getting Started With The Venus SDK
 
 The intended method of fully installing the Venus SDK is by using the **VenusSDK.sh** script.
@@ -71,6 +99,7 @@ prior to beginning work with the Venus engine, or other projects if preferred.
     source ${PATH_TO}/VenusSDK/venusEnv.sh
 ```
 ***!Tip! : **venusEnv.sh** begins with a **lowercase** 'v' and **VenusSDK.sh** begins with an **uppercase** 'V'***
+*This is done for quick tab completion, where "v"+tab is **venusEnv.sh** and "V"+tab is **VenusSDK.sh**.*
 
 Alternatively, if the current working directory is the Venus SDK directory:
 ```bash
